@@ -198,13 +198,12 @@ int main(int argc, char* argv[])
     cout << "CHAI3D" << endl;
     cout << "-----------------------------------" << endl << endl << endl;
     cout << "Keyboard Options:" << endl << endl;
-    cout << "[1] - Mode 1: Spring Force" << endl;
-    cout << "[2] - Mode 2: Damping Field" << endl;
-    cout << "[3] - Mode 3: Virtual Wall" << endl;
-    cout << "[4] - Mode 4: Virtual Wall with Decaying Sinusoid" << endl;
-    cout << "[5] - Mode 5: Bilateral Teleoperation (PD, Position-Exchange)" << endl;
-    cout << "[6] - Mode 6: Bilateral Teleoperation (PD, Position-Exchange, Position-Scaled)" << endl;
-    cout << "[7] - Mode 7: Bilateral Teleoperation (PD, Position-Exchange, Force-Scaled)" << endl;
+    cout << "[1] - Mode 1: Hold Lambda in zero position on startup" << endl;
+    cout << "[2] - Mode 2: Null condition - no leader-follower haptics" << endl;
+    cout << "[3] - Mode 3: Unilateral teleoperation" << endl;
+    cout << "[4] - Mode 4: Bilateral teleoperation" << endl;
+    cout << "\n" << endl;
+    cout << "[r] - Record data" << endl;
     cout << "[f] - Enable/Disable full screen mode" << endl;
     cout << "[m] - Enable/Disable vertical mirroring" << endl;
     cout << "[q] - Exit application" << endl;
@@ -476,6 +475,12 @@ void keySelect(unsigned char key, int x, int y)
         mirroredDisplay = !mirroredDisplay;
         camera->setMirrorVertical(mirroredDisplay);
     }
+     
+    if (key == 'r') 
+    {
+        recordData = true;
+        cout << "record data switched to true" << endl;
+    }
 
     if (key == '1')
     {
@@ -496,6 +501,7 @@ void keySelect(unsigned char key, int x, int y)
     {
         hapticMode = 4;
     }
+
 
 }
 
@@ -518,7 +524,7 @@ void close(void)
                 << d1.pos.x() << "," << d1.pos.y() << "," << d1.pos.z() << ","
                 << d1.rot.w << "," << d1.rot.x << "," << d1.rot.y << "," << d1.rot.z << ","
                 << d1.force.x() << "," << d1.force.y() << "," << d1.force.z() << ","
-                << d1.torque.x() << "," << d1.torque.y() << "," << d1.torque.z()
+                << d1.torque.x() << "," << d1.torque.y() << "," << d1.torque.z() << ","
 
                 << d2.time << "," << d2.rollErr << "," << d2.stroke << ","
                 << d2.pos.x() << "," << d2.pos.y() << "," << d2.pos.z() << ","
