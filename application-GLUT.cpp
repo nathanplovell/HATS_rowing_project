@@ -9,6 +9,9 @@
 #include "chai3d.h"
 #include <cmath>
 #include <fstream>
+#include <chrono>
+#include <ctime>
+#include <iomanip>
 
 //------------------------------------------------------------------------------
 using namespace chai3d;
@@ -124,9 +127,9 @@ cVector3d prevPosition(1.0, 0.0, 0.0);
 
 // structure to hold data points for logging
 struct DataPoint {
-    double time;
-    double flag; // completion flag
-    double rollErr; // error in pitch axis (handle axis)
+    double time{ 0 };
+    double rollErr{ 0 }; // error in pitch axis (handle axis)
+    int stroke{ 0 }; // rowing stroke count
     chai3d::cVector3d pos;
     chai3d::cQuaternion rot; // angular position in quaternion form w, x, y, z
     chai3d::cVector3d force;
@@ -143,8 +146,12 @@ bool recordData = true;
 chai3d::cPrecisionClock logClock;
 std::ofstream logFile;
 
+
 // create clock
 cPrecisionClock stopWatch;
+
+// keep count of user's stroke
+int currStroke{ 0 };
 
 
 //------------------------------------------------------------------------------
@@ -378,7 +385,19 @@ int main(int argc, char* argv[])
     //--------------------------------------------------------------------------
 
     if (recordData) {
-        logFile.open("log.csv", std::ios::out | std::ios::trunc);
+
+        cout << "Creating log file..." << endl;
+
+        // build a timestamped filename: log_YYYY-MM-DD_HourHour-MinMin-SecSec.csv
+        std::time_t now = std::time(nullptr);
+        std::tm timeInfo;
+        localtime_s(&timeInfo, &now);
+
+        std::ostringstream name;
+        name << "log_" << std::put_time(&timeInfo, "%Y-%m-%d_%H-%M-%S") << ".csv";
+        std::string filename = name.str();
+
+        logFile.open(filename, std::ios::out | std::ios::trunc);
         if (!logFile.is_open())
         {
             cout << "Error: could not open log file." << endl;
@@ -386,8 +405,9 @@ int main(int argc, char* argv[])
             return (-1);
         }
 
-        // header row --- FIX AND UPDATE AS NEEDED !!!!
-        logFile << "UnixTimestamp, RelativeTime (s), PosX, PosY, PosZ, RotW, RotX, RotY, RotZ, ForceX, ForceY, ForceZ, TorqueX, TorqueY, TorqueZ \n";
+        // header row 
+        logFile << "HapticMode, RelativeTime1, RollErr1, Stroke1, PosX1, PosY1, PosZ1, RotW1, RotX1, RotY1, RotZ1, ForceX1, ForceY1, ForceZ1, TorqueX1, TorqueY1, TorqueZ1, "
+                    "RelativeTime2, RollErr2, Stroke2, PosX2, PosY2, PosZ2, RotW2, RotX2, RotY2, RotZ2, ForceX2, ForceY2, ForceZ2, TorqueX2, TorqueY2, TorqueZ2\n";
 
         // begin logClock just before haptic thread
         logClock.start();
@@ -489,12 +509,33 @@ void close(void)
     // wait for graphics and haptics loops to terminate
     while (!simulationFinished) { cSleepMs(100); }
 
+    if (recordData) {
+        for (size_t k = 0; k < dataLog1.size(); k++) {
+            const DataPoint& d1 = dataLog1[k];
+            const DataPoint& d2 = dataLog2[k];
+
+            logFile << hapticMode << "," << d1.time << "," << d1.rollErr << "," << d1.stroke << ","
+                << d1.pos.x() << "," << d1.pos.y() << "," << d1.pos.z() << ","
+                << d1.rot.w << "," << d1.rot.x << "," << d1.rot.y << "," << d1.rot.z << ","
+                << d1.force.x() << "," << d1.force.y() << "," << d1.force.z() << ","
+                << d1.torque.x() << "," << d1.torque.y() << "," << d1.torque.z()
+
+                << d2.time << "," << d2.rollErr << "," << d2.stroke << ","
+                << d2.pos.x() << "," << d2.pos.y() << "," << d2.pos.z() << ","
+                << d2.rot.w << "," << d2.rot.x << "," << d2.rot.y << "," << d2.rot.z << ","
+                << d2.force.x() << "," << d2.force.y() << "," << d2.force.z() << ","
+                << d2.torque.x() << "," << d2.torque.y() << "," << d2.torque.z() << "\n";
+        }
+    }
+
+
     // close the log file
     if (logFile.is_open())
     {
         logFile.flush();
         logFile.close();
     }
+
 
     // close haptic device
     for (int i = 0; i < numHapticDevices; i++)
@@ -562,12 +603,12 @@ void updateGraphics(void)
 
     // Log data at same rate as updateGraphics
     if (recordData) {
+
         // get current time since logClock started
         double currentTime = logClock.getCurrentTimeSeconds();
 
         // Record positions, forces, torques, rotation, roll error
-        std::array<DataPoint, 2> combinedDataLog
-        DataPoint entry;
+        std::array<DataPoint, 2> combinedDataLog;
 
         // Store rotation matrices
         std::array<cMatrix3d, 2> rotations; 
@@ -575,12 +616,14 @@ void updateGraphics(void)
         // Loop through both DataPoint records for each haptic device
         for (int i = 0; i < 2; i++) {
             combinedDataLog[i].time = currentTime;
-            combinedDataLog[i].flag = completionMarker;
+            combinedDataLog[i].stroke = currStroke;
+
             hapticDevice[i]->getPosition(combinedDataLog[i].pos);
-            hapticDevice[i]->getForce(combinedDataLog[i].force);
-            hapticDevice[i]->getTorque(combinedDataLog[i].torque);
             hapticDevice[i]->getRotation(rotations[i]);
             combinedDataLog[i].rot.fromRotMat(rotations[i]);
+
+            hapticDevice[i]->getForce(combinedDataLog[i].force);
+            hapticDevice[i]->getTorque(combinedDataLog[i].torque);
         }
 
         // Calculate pitch error using same math as force command
@@ -594,8 +637,8 @@ void updateGraphics(void)
         rollErr = atan2(sin(rollErr), cos(rollErr));   // wrap to [-pi, pi]
 
         // Append to both datalogs for clarity
-        combinedDataLog[0].rollErr = rollErr
-        combinedDataLog[1].rollErr = rollErr
+        combinedDataLog[0].rollErr = rollErr;
+        combinedDataLog[1].rollErr = rollErr;
 
         // Rows from combinedDataLog to the main data arrays holding all iterations
         dataLog1.push_back(combinedDataLog[0]);
