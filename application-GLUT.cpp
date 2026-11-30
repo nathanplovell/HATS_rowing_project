@@ -137,6 +137,9 @@ struct DataPoint {
 std::vector<DataPoint> dataLog1;
 std::vector<DataPoint> dataLog2;
 
+// bool to swtich between logging
+bool recordData = true;
+
 chai3d::cPrecisionClock logClock;
 std::ofstream logFile;
 
@@ -385,6 +388,9 @@ int main(int argc, char* argv[])
 
         // header row --- FIX AND UPDATE AS NEEDED !!!!
         logFile << "UnixTimestamp, RelativeTime (s), PosX, PosY, PosZ, RotW, RotX, RotY, RotZ, ForceX, ForceY, ForceZ, TorqueX, TorqueY, TorqueZ \n";
+
+        // begin logClock just before haptic thread
+        logClock.start();
     }
 
     //--------------------------------------------------------------------------
@@ -567,9 +573,9 @@ void updateGraphics(void)
         std::array<cMatrix3d, 2> rotations; 
 
         // Loop through both DataPoint records for each haptic device
-        for (int i = 0, i < 2, i++) {
+        for (int i = 0; i < 2; i++) {
             combinedDataLog[i].time = currentTime;
-            combinedDatalog[i].flag = completionMarker;
+            combinedDataLog[i].flag = completionMarker;
             hapticDevice[i]->getPosition(combinedDataLog[i].pos);
             hapticDevice[i]->getForce(combinedDataLog[i].force);
             hapticDevice[i]->getTorque(combinedDataLog[i].torque);
@@ -594,7 +600,6 @@ void updateGraphics(void)
         // Rows from combinedDataLog to the main data arrays holding all iterations
         dataLog1.push_back(combinedDataLog[0]);
         dataLog2.push_back(combinedDataLog[1]);
-
     } 
 
 }
