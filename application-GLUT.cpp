@@ -141,7 +141,7 @@ std::vector<DataPoint> dataLog1;
 std::vector<DataPoint> dataLog2;
 
 // bool to swtich between logging
-bool recordData = true;
+bool recordData = false;
 
 chai3d::cPrecisionClock logClock;
 std::ofstream logFile;
@@ -722,7 +722,7 @@ void updateHaptics(void)
         // Hold Lambda in zero position on startup and on pressing the 1 key
         if (hapticMode == 1) {
             // define constants
-            double K = 200;
+            double K = 400;
             double b = 8;
             double Kr = 0.5;
             double br = 0.01;
@@ -757,7 +757,7 @@ void updateHaptics(void)
         // Null condition - no leader-follower haptics
         if (hapticMode == 2) {
             // define constants
-            double K = 200;
+            double K = 400;
             double b = 8;
             double Kr = 0.5;
             double br = 0.01;
@@ -787,8 +787,8 @@ void updateHaptics(void)
             cVector3d zeroPos(0, 0, 0); // define target location 
 
             // define constants attracting cursor to the pivot point
-            double K = 200;
-            double b = 4;
+            double K = 400;
+            double b = 8;
 
             // compute spring force
             cVector3d springForce1 = -K * (position1 - zeroPos) - b * velocity1;
@@ -841,8 +841,8 @@ void updateHaptics(void)
             cVector3d target(0, 0, 0); // define target location 
 
             // define spring constant attracting cursor to the target
-            double K = 200;
-            double b = 4;
+            double K = 400;
+            double b = 8;
 
             // compute spring force
             cVector3d springForce1 = -K * (position1 - target) - b * velocity1;
