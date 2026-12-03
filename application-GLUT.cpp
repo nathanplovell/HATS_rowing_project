@@ -141,10 +141,14 @@ std::vector<DataPoint> dataLog1;
 std::vector<DataPoint> dataLog2;
 
 // bool to swtich between logging
-bool recordData = false;
+bool recordData = true;
+bool logCreated = false;
 
 chai3d::cPrecisionClock logClock;
 std::ofstream logFile;
+
+double subjectNum;
+double hapticTrial;
 
 
 // create clock
@@ -192,20 +196,24 @@ int main(int argc, char* argv[])
     //--------------------------------------------------------------------------
     // INITIALIZATION
     //--------------------------------------------------------------------------
+    cout << "Enter subject number: ";
+    cin >> subjectNum;
 
     cout << endl;
     cout << "-----------------------------------" << endl;
     cout << "CHAI3D" << endl;
     cout << "-----------------------------------" << endl << endl << endl;
     cout << "Keyboard Options:" << endl << endl;
-    cout << "[1] - Mode 1: Hold Lambda in zero position on startup" << endl;
-    cout << "[2] - Mode 2: Null condition - no leader-follower haptics" << endl;
-    cout << "[3] - Mode 3: Unilateral teleoperation" << endl;
-    cout << "[4] - Mode 4: Bilateral teleoperation" << endl;
+    cout << "[0] - Mode 0: Hold Lambda in zero position on startup" << endl;
+    cout << "[1] - Mode 1: Null condition - no leader-follower haptics" << endl;
+    cout << "[2] - Mode 2: Unilateral teleoperation" << endl;
+    cout << "[3] - Mode 3: Bilateral teleoperation" << endl;
     cout << "\n" << endl;
     cout << "[r] - Record data" << endl;
-    cout << "[f] - Enable/Disable full screen mode" << endl;
-    cout << "[m] - Enable/Disable vertical mirroring" << endl;
+    cout << "[a] - Pre-test" << endl;
+    cout << "[b] - Haptic test" << endl;
+    cout << "[c] - Post-test" << endl;
+    cout << "\n" << endl;
     cout << "[q] - Exit application" << endl;
     cout << endl << endl;
 
@@ -393,7 +401,8 @@ int main(int argc, char* argv[])
         localtime_s(&timeInfo, &now);
 
         std::ostringstream name;
-        name << "log_" << std::put_time(&timeInfo, "%Y-%m-%d_%H-%M-%S") << ".csv";
+        name << "log_S" << std::setw(2) << std::setfill('0') << subjectNum
+             << "_" << std::put_time(&timeInfo, "%Y-%m-%d_%H-%M-%S") << ".csv";
         std::string filename = name.str();
 
         logFile.open(filename, std::ios::out | std::ios::trunc);
@@ -405,7 +414,8 @@ int main(int argc, char* argv[])
         }
 
         // header row 
-        logFile << "HapticMode, RelativeTime1, RollErr1, Stroke1, PosX1, PosY1, PosZ1, RotW1, RotX1, RotY1, RotZ1, ForceX1, ForceY1, ForceZ1, TorqueX1, TorqueY1, TorqueZ1, "
+        logFile << "Subject, HapticTrial, HapticMode, "
+                    "RelativeTime1, RollErr1, Stroke1, PosX1, PosY1, PosZ1, RotW1, RotX1, RotY1, RotZ1, ForceX1, ForceY1, ForceZ1, TorqueX1, TorqueY1, TorqueZ1, "
                     "RelativeTime2, RollErr2, Stroke2, PosX2, PosY2, PosZ2, RotW2, RotX2, RotY2, RotZ2, ForceX2, ForceY2, ForceZ2, TorqueX2, TorqueY2, TorqueZ2\n";
 
         // begin logClock just before haptic thread
@@ -482,6 +492,11 @@ void keySelect(unsigned char key, int x, int y)
         cout << "record data switched to true" << endl;
     }
 
+    if (key == '0')
+    {
+        hapticMode = 0;
+    }
+
     if (key == '1')
     {
         hapticMode = 1;
@@ -497,15 +512,19 @@ void keySelect(unsigned char key, int x, int y)
         hapticMode = 3;
     }
 
-    if (key == '4')
+    if (key == 'a')
     {
-        hapticMode = 4;
+        hapticTrial = 0;
     }
 
-
-    if (key == '5')
+    if (key == 'b')
     {
-        hapticMode = 5;
+        hapticTrial = 1;
+    }
+
+    if (key == 'c')
+    {
+        hapticTrial = 2;
     }
 }
 
@@ -524,7 +543,8 @@ void close(void)
             const DataPoint& d1 = dataLog1[k];
             const DataPoint& d2 = dataLog2[k];
 
-            logFile << hapticMode << "," << d1.time << "," << d1.rollErr << "," << d1.stroke << ","
+            logFile << subjectNum << "," << hapticTrial << "," << hapticMode << ","
+                << d1.time << "," << d1.rollErr << "," << d1.stroke << ","
                 << d1.pos.x() << "," << d1.pos.y() << "," << d1.pos.z() << ","
                 << d1.rot.w << "," << d1.rot.x << "," << d1.rot.y << "," << d1.rot.z << ","
                 << d1.force.x() << "," << d1.force.y() << "," << d1.force.z() << ","
@@ -610,6 +630,43 @@ void updateGraphics(void)
 
     // signal frequency counter
     freqCounterGraphics.signal(1);
+
+    /////////////////////////////////////////////////////////////////////
+    // DATA LOGGING
+    /////////////////////////////////////////////////////////////////////
+
+    // Check continously for recordData flag to turn on and then create csv file
+    if (recordData && !logCreated) {
+
+        cout << "Creating log file..." << endl;
+
+        // build a timestamped filename: log_YYYY-MM-DD_HourHour-MinMin-SecSec.csv
+        std::time_t now = std::time(nullptr);
+        std::tm timeInfo;
+        localtime_s(&timeInfo, &now);
+
+        std::ostringstream name;
+        name << "log_" << std::put_time(&timeInfo, "%Y-%m-%d_%H-%M-%S") << ".csv";
+        std::string filename = name.str();
+
+        logFile.open(filename, std::ios::out | std::ios::trunc);
+        if (!logFile.is_open())
+        {
+            cout << "Error: could not open log file." << endl;
+            close();
+            return;
+        }
+
+        // header row 
+        logFile << "Subject, HapticTrial, HapticMode, "
+                    "RelativeTime1, RollErr1, Stroke1, PosX1, PosY1, PosZ1, RotW1, RotX1, RotY1, RotZ1, ForceX1, ForceY1, ForceZ1, TorqueX1, TorqueY1, TorqueZ1, "
+                    "RelativeTime2, RollErr2, Stroke2, PosX2, PosY2, PosZ2, RotW2, RotX2, RotY2, RotZ2, ForceX2, ForceY2, ForceZ2, TorqueX2, TorqueY2, TorqueZ2\n";
+
+        logCreated = true;
+
+        // begin logClock just before haptic thread
+        logClock.start();
+    }
 
     // Log data at same rate as updateGraphics
     if (recordData) {
@@ -719,8 +776,8 @@ void updateHaptics(void)
         cVector3d torque1(0, 0, 0);
         cVector3d torque2(0, 0, 0);
 
-        // Hold Lambda in zero position on startup and on pressing the 1 key
-        if (hapticMode == 1) {
+        // Hold Lambda in zero position on startup and on pressing the 0 key
+        if (hapticMode == 0) {
             // define constants
             double K = 400;
             double b = 8;
@@ -755,7 +812,7 @@ void updateHaptics(void)
         }
 
         // Null condition - no leader-follower haptics
-        if (hapticMode == 2) {
+        if (hapticMode == 1) {
             // define constants
             double K = 400;
             double b = 8;
@@ -774,7 +831,7 @@ void updateHaptics(void)
         }
 
         // Unilateral teleoperation 
-        if (hapticMode == 3) {
+        if (hapticMode == 2) {
             // rotational spring constants
             double Kr1 = 10.0; // I was using 2
             double Kr2 = 10.0;
@@ -828,7 +885,7 @@ void updateHaptics(void)
         }
 
         // Bilateral teleoperation 
-        if (hapticMode == 4) {
+        if (hapticMode == 3) {
             // rotational spring constants
             double Kr1 = 10.0;
             double Kr2 = 10.0;
@@ -880,70 +937,6 @@ void updateHaptics(void)
             torque1 = -tau1 * pitchAxis1;
             double tau2 = -Kr2 * pitchErr - Krd2 * pitchRateErr;
             torque2 = tau2 * pitchAxis2;
-
-        }
-
-        // no teleop, but with realistic feathering haptics
-        if (hapticMode == 5) {
-            // define rotation matrices corresponding to squared/feathered pitch angles
-            double squarePointA = 0.7854; // +45 degrees, in rad
-            double squarePointB = -0.7854; // -45 degrees, in rad
-            //squarePointA.setAxisAngleRotationDeg(0.0, 1.0, 0.0, 45.0);
-            //squarePointB.setAxisAngleRotationDeg(0.0, 1.0, 0.0, 45.0);
-
-            // get pitch angles
-            double pitch1 = atan2(-rotation1(2, 0), sqrt(rotation1(2, 1) * rotation1(2, 1) + rotation1(2, 2) * rotation1(2, 2)));
-            double pitch2 = atan2(-rotation2(2, 0), sqrt(rotation2(2, 1) * rotation2(2, 1) + rotation2(2, 2) * rotation2(2, 2)));
-            // yaw of each device (needed to locate each device's pitch axis)
-            double yaw1 = atan2(rotation1(1, 0), rotation1(0, 0));
-            double yaw2 = atan2(rotation2(1, 0), rotation2(0, 0));
-
-            // feather bump stiffness
-            double K_bump = 0.25;
-
-            // current pitch-joint axis of each device, in the base frame
-            cVector3d pitchAxis1(-sin(yaw1), cos(yaw1), 0.0);
-            cVector3d pitchAxis2(-sin(yaw2), cos(yaw2), 0.0);
-
-            if (pitch1 > 0) {
-                // use the positive feather angle
-                double featherErr1 = pitch1 - squarePointA;
-
-                // calculate the bump torque
-                double bumpTorque = -K_bump * featherErr1;
-                torque1 = pitchAxis1 * bumpTorque;
-
-            }
-            else if (pitch1 < 0 ) {
-                // use the negative feather angle
-                double featherErr1 = pitch1 - squarePointB;
-
-                // calculate the bump torque
-                double bumpTorque = -K_bump * featherErr1;
-                torque1 = pitchAxis1 * bumpTorque;
-
-            }
-
-            if (pitch2 > 0) {
-                // use the positive feather angle
-                double featherErr2 = pitch2 - squarePointA;
-
-                // calculate the bump torque
-                double bumpTorque = -K_bump * featherErr2;
-                torque2 = pitchAxis1 * bumpTorque;
-
-            }
-            else if (pitch2 < 0) {
-                // use the negative feather angle
-                double featherErr2 = pitch2 - squarePointB;
-
-                // calculate the bump torque
-                double bumpTorque = -K_bump * featherErr2;
-                torque2 = pitchAxis2 * bumpTorque;
-
-            }
-
-
         }
 
 
