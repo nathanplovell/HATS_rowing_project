@@ -10,11 +10,12 @@ log_file = max(
 print(f"Using file: {log_file}")
 
 # --- Convert to DataFrames ---
-df = pd.read_csv(log_file)
+df = pd.read_csv(log_file, skiprows=1)
 df.columns = df.columns.str.strip() 
 
 # --- Extract haptic mode
 haptic_mode = df['HapticMode'].max()
+
 
 # --- Plotting ---
 fig, ax = plt.subplots(2, 1, figsize=(11, 7))
