@@ -75,6 +75,9 @@ cLabel* labelHapticDeviceModel[MAX_DEVICES];
 // labels to display the position [m] of each haptic device
 cLabel* labelHapticDevicePosition[MAX_DEVICES];
 
+// label to display the stroke counter
+cLabel* labelStrokeCounter;
+
 // global variable to store the position [m] of each haptic device
 cVector3d hapticDevicePosition[MAX_DEVICES];
 
@@ -98,6 +101,9 @@ bool simulationRunning = false;
 
 // flag to indicate if the haptic simulation has terminated
 bool simulationFinished = true;
+
+// flag to mark a complete stroke (and keep stroke counter to only incrementing once per stroke)
+bool strokeComplete = false;
 
 // int for toggling between haptic modes
 int hapticMode;
@@ -141,7 +147,7 @@ std::vector<DataPoint> dataLog1;
 std::vector<DataPoint> dataLog2;
 
 // bool to swtich between logging
-bool recordData = true;
+bool recordData = false;
 bool logCreated = false;
 
 chai3d::cPrecisionClock logClock;
@@ -210,6 +216,7 @@ int main(int argc, char* argv[])
     cout << "[3] - Mode 3: Bilateral teleoperation" << endl;
     cout << "\n" << endl;
     cout << "[r] - Record data" << endl;
+    cout << "[s] - Reset stroke counter" << endl;
     cout << "[a] - Pre-test" << endl;
     cout << "[b] - Haptic test" << endl;
     cout << "[c] - Post-test" << endl;
@@ -370,7 +377,12 @@ int main(int argc, char* argv[])
         // create a label to display the position of haptic device
         labelHapticDevicePosition[i] = new cLabel(font);
         camera->m_frontLayer->addChild(labelHapticDevicePosition[i]);
+
     }
+
+    // create a label for the stroke counter
+    labelStrokeCounter = new cLabel(font);
+    camera->m_frontLayer->addChild(labelStrokeCounter);
 
     cout << "Haptic Devices Detected:" << numHapticDevices << endl;
 
@@ -492,6 +504,11 @@ void keySelect(unsigned char key, int x, int y)
         cout << "record data switched to true" << endl;
     }
 
+    if (key == 's') {
+        currStroke = 0;
+        cout << "stroke counter reset to 0" << endl;
+    }
+
     if (key == '0')
     {
         hapticMode = 0;
@@ -606,6 +623,9 @@ void updateGraphics(void)
     // update position of label
     labelRates->setLocalPos((int)(0.5 * (windowW - labelRates->getWidth())), 15);
 
+    // update stroke counter  and its position
+    labelStrokeCounter->setText("Stroke Count:" + cStr(currStroke));
+    labelStrokeCounter->setLocalPos((int)(0.5 * (windowW - labelRates->getWidth())), 30);
 
     /////////////////////////////////////////////////////////////////////
     // RENDER SCENE
@@ -711,6 +731,30 @@ void updateGraphics(void)
         dataLog1.push_back(combinedDataLog[0]);
         dataLog2.push_back(combinedDataLog[1]);
     } 
+
+    // extract the yaw angle of the leader
+    cMatrix3d leaderRot;
+    hapticDevice[0]->getRotation(leaderRot);
+    double leaderYaw = atan2(leaderRot(1, 0), leaderRot(0, 0));
+
+    // extract the yaw angular velocity
+    cVector3d leaderGlobalAngVel;
+    hapticDevice[0]->getAngularVelocity(leaderGlobalAngVel);
+    //cVector3d leaderLocalAngVel = cTranspose(leaderRot) * leaderGlobalAngVel; // convert to the local frame
+    double leaderYawAngVel = leaderGlobalAngVel.z();
+
+    // debugging
+    //cout << "Leader Yaw Angle:" << leaderYaw << " rad" << endl;
+    //cout << "Leader Yaw Angular Velocity: " << leaderYawAngVel << " rad/s" << endl;
+
+    if (leaderYaw < -C_PI / 2 && leaderYawAngVel > 0.4 && strokeComplete != true) {
+        currStroke += 1;
+        strokeComplete = true;
+    }
+
+    if (leaderYaw > -C_PI / 2) {
+        strokeComplete = false;
+    }
 
 }
 
