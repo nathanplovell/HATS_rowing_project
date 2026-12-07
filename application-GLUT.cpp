@@ -154,7 +154,7 @@ chai3d::cPrecisionClock logClock;
 std::ofstream logFile;
 
 double subjectNum;
-double hapticTrial;
+double expBlock;
 
 
 // create clock
@@ -426,7 +426,7 @@ int main(int argc, char* argv[])
         }
 
         // header row 
-        logFile << "Subject, HapticTrial, HapticMode, "
+        logFile << "Subject, ExpBlock, HapticMode, "
                     "RelativeTime1, RollErr1, Stroke1, PosX1, PosY1, PosZ1, RotW1, RotX1, RotY1, RotZ1, ForceX1, ForceY1, ForceZ1, TorqueX1, TorqueY1, TorqueZ1, "
                     "RelativeTime2, RollErr2, Stroke2, PosX2, PosY2, PosZ2, RotW2, RotX2, RotY2, RotZ2, ForceX2, ForceY2, ForceZ2, TorqueX2, TorqueY2, TorqueZ2\n";
 
@@ -531,17 +531,17 @@ void keySelect(unsigned char key, int x, int y)
 
     if (key == 'a')
     {
-        hapticTrial = 0;
+        expBlock = 0;
     }
 
     if (key == 'b')
     {
-        hapticTrial = 1;
+        expBlock = 1;
     }
 
     if (key == 'c')
     {
-        hapticTrial = 2;
+        expBlock = 2;
     }
 }
 
@@ -560,7 +560,7 @@ void close(void)
             const DataPoint& d1 = dataLog1[k];
             const DataPoint& d2 = dataLog2[k];
 
-            logFile << subjectNum << "," << hapticTrial << "," << hapticMode << ","
+            logFile << subjectNum << "," << expBlock << "," << hapticMode << ","
                 << d1.time << "," << d1.rollErr << "," << d1.stroke << ","
                 << d1.pos.x() << "," << d1.pos.y() << "," << d1.pos.z() << ","
                 << d1.rot.w << "," << d1.rot.x << "," << d1.rot.y << "," << d1.rot.z << ","
@@ -678,7 +678,7 @@ void updateGraphics(void)
         }
 
         // header row 
-        logFile << "Subject, HapticTrial, HapticMode, "
+        logFile << "Subject, ExpBlock, HapticMode, "
                     "RelativeTime1, RollErr1, Stroke1, PosX1, PosY1, PosZ1, RotW1, RotX1, RotY1, RotZ1, ForceX1, ForceY1, ForceZ1, TorqueX1, TorqueY1, TorqueZ1, "
                     "RelativeTime2, RollErr2, Stroke2, PosX2, PosY2, PosZ2, RotW2, RotX2, RotY2, RotZ2, ForceX2, ForceY2, ForceZ2, TorqueX2, TorqueY2, TorqueZ2\n";
 
@@ -743,16 +743,27 @@ void updateGraphics(void)
     //cVector3d leaderLocalAngVel = cTranspose(leaderRot) * leaderGlobalAngVel; // convert to the local frame
     double leaderYawAngVel = leaderGlobalAngVel.z();
 
-    // debugging
+    //// debugging
     //cout << "Leader Yaw Angle:" << leaderYaw << " rad" << endl;
     //cout << "Leader Yaw Angular Velocity: " << leaderYawAngVel << " rad/s" << endl;
 
-    if (leaderYaw < -C_PI / 2 && leaderYawAngVel > 0.4 && strokeComplete != true) {
+    // IF LEFT LAMBDA IS LEADER
+    //if (leaderYaw < -C_PI / 2 && leaderYawAngVel > 0.4 && strokeComplete != true) {
+    //    currStroke += 1;
+    //    strokeComplete = true;
+    //}
+
+    //if (leaderYaw > -C_PI / 2) {
+    //    strokeComplete = false;
+    //}
+
+    // IF RIGHT LAMBDA IS LEADER
+    if (leaderYaw > C_PI / 2 && leaderYawAngVel < -0.4 && strokeComplete != true) {
         currStroke += 1;
         strokeComplete = true;
     }
 
-    if (leaderYaw > -C_PI / 2) {
+    if (leaderYaw < C_PI / 2) {
         strokeComplete = false;
     }
 
