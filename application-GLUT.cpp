@@ -517,31 +517,37 @@ void keySelect(unsigned char key, int x, int y)
     if (key == '1')
     {
         hapticMode = 1;
+        cout << "haptic mode NULL enabled" << endl;
     }
 
     if (key == '2')
     {
         hapticMode = 2;
+        cout << "haptic mode UNILAT enabled" << endl;
     }
 
     if (key == '3')
     {
         hapticMode = 3;
+        cout << "haptic mode BILAT enabled" << endl;
     }
 
     if (key == 'a')
     {
         expBlock = 0;
+        cout << "pre-test block started" << endl;
     }
 
     if (key == 'b')
     {
         expBlock = 1;
+        cout << "training block started" << endl;
     }
 
     if (key == 'c')
     {
         expBlock = 2;
+        cout << "post-test block started" << endl;
     }
 }
 
@@ -942,7 +948,7 @@ void updateHaptics(void)
         // Bilateral teleoperation 
         if (hapticMode == 3) {
             // rotational spring constants
-            double Kr1 = 10.0;
+            double Kr1 = 7.5;
             double Kr2 = 10.0;
 
             // derivative spring constants
